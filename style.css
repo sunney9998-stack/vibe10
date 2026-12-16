@@ -194,6 +194,30 @@ h1 {
   box-shadow: 0 0 0 3px var(--primary-light);
 }
 
+/* 비밀번호 찾기 링크 */
+.forgot-link {
+  display: block;
+  width: fit-content;
+  margin: 8px 0 0 auto;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
+}
+
+.forgot-link[hidden],
+.auth-subtitle[hidden],
+.switch[hidden] {
+  display: none;
+}
+
+/* 부제목이 숨겨진 화면에서도 제목과 입력 칸 사이를 띄움 */
+.auth-subtitle[hidden] + .auth-form {
+  margin-top: 28px;
+}
+
 /* 버튼 */
 .btn-primary {
   width: 100%;

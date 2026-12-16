@@ -51,9 +51,10 @@
           <label for="email">이메일</label>
           <input type="email" id="email" placeholder="you@example.com" autocomplete="email" required>
         </div>
-        <div class="field">
+        <div class="field" id="password-field">
           <label for="password">비밀번호</label>
           <input type="password" id="password" placeholder="6자 이상" autocomplete="current-password" required>
+          <a href="#" id="forgot-link" class="forgot-link">비밀번호를 잊으셨나요?</a>
         </div>
 
         <p id="message" class="message" role="alert" hidden></p>
@@ -61,7 +62,7 @@
         <button type="submit" id="submit-btn" class="btn-primary">로그인</button>
       </form>
 
-      <p class="switch">
+      <p class="switch" id="switch">
         <span id="switch-text">계정이 없나요?</span>
         <a href="#" id="switch-link">회원가입</a>
       </p>
@@ -102,7 +103,10 @@
       return '실패했어요: ' + msg;
     }
 
-    // 'login' 또는 'signup'
+    // 비밀번호 재설정 메일의 링크를 누르면 돌아올 주소
+    const RESET_REDIRECT_URL = 'https://sunney9998-stack.github.io/vibe10/new-password.html';
+
+    // 'login', 'signup' 또는 'reset'(비밀번호 재설정 메일 보내기)
     let mode = 'login';
 
     function setMode(newMode) {
@@ -118,8 +122,45 @@
       document.getElementById('birthdate-field').hidden = isLogin;
       document.getElementById('bio-field').hidden = isLogin;
       document.getElementById('color-field').hidden = isLogin;
+      document.getElementById('forgot-link').hidden = !isLogin;
       passwordInput.autocomplete = isLogin ? 'current-password' : 'new-password';
       showMessage('');
+    }
+
+    // 이메일 칸과 보내기 버튼만 남기기
+    function showResetForm() {
+      mode = 'reset';
+      title.textContent = '비밀번호 재설정';
+      submitBtn.textContent = '재설정 링크 보내기';
+      document.title = '비밀번호 재설정 - 내 포트폴리오';
+      subtitle.hidden = true;
+      document.getElementById('password-field').hidden = true;
+      passwordInput.disabled = true; // 숨긴 칸의 required 검사가 제출을 막지 않도록
+      document.getElementById('switch').hidden = true;
+      showMessage('');
+    }
+
+    document.getElementById('forgot-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      showResetForm();
+    });
+
+    // 재설정 메일 보내기
+    async function sendResetEmail(email) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '보내는 중...';
+      showMessage('');
+
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: RESET_REDIRECT_URL });
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = '재설정 링크 보내기';
+
+      if (error) {
+        showMessage(toKoreanError(error));
+        return;
+      }
+      showMessage('이메일을 확인해주세요', 'info');
     }
 
     switchLink.addEventListener('click', (e) => {
@@ -130,6 +171,10 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = document.getElementById('email').value;
+      if (mode === 'reset') {
+        await sendResetEmail(email);
+        return;
+      }
       const password = passwordInput.value;
       const name = document.getElementById('name').value.trim();
       const bio = document.getElementById('bio').value.trim(); // 선택 입력 (비어 있어도 됨)
