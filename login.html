@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 - 내 포트폴리오</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="style.css">
+  <!-- 로그인한 사용자의 좋아하는 색으로 사이트 색 바꾸기 (화면 그리기 전에 실행) -->
+  <script src="theme.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<!-- 로그인 여부를 확인하기 전까지는 화면을 숨겨둠 -->
+<body style="visibility: hidden">
+  <header class="site-header">
+    <a href="index.html" class="logo">
+      <span class="logo-mark">P</span>
+      내 포트폴리오
+    </a>
+    <nav>
+      <a href="index.html">홈</a>
+      <!-- 로그인한 사람은 이 페이지에 머물 수 없으므로 마이페이지 링크는 항상 숨김 -->
+      <a href="mypage.html" hidden>마이페이지</a>
+      <a href="login.html">로그인</a>
+    </nav>
+  </header>
+
+  <main class="auth-page">
+    <div class="auth-box">
+      <h1 id="title">로그인</h1>
+      <p class="auth-subtitle" id="subtitle">이메일과 비밀번호를 입력해 주세요</p>
+
+      <form id="auth-form" class="auth-form">
+        <div class="field" id="name-field" hidden>
+          <label for="name">이름</label>
+          <input type="text" id="name" placeholder="홍길동" autocomplete="name">
+        </div>
+        <div class="field" id="birthdate-field" hidden>
+          <label for="birthdate">생년월일</label>
+          <input type="date" id="birthdate" autocomplete="bday">
+        </div>
+        <div class="field" id="bio-field" hidden>
+          <label for="bio">한줄 소개</label>
+          <input type="text" id="bio" placeholder="나를 한 줄로 소개해 주세요 (선택)" maxlength="40">
+        </div>
+        <div class="field" id="color-field" hidden>
+          <label for="favorite-color">좋아하는 색</label>
+          <input type="color" id="favorite-color" value="#1e2a5a">
+        </div>
+        <div class="field">
+          <label for="email">이메일</label>
+          <input type="email" id="email" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="password">비밀번호</label>
+          <input type="password" id="password" placeholder="6자 이상" autocomplete="current-password" required>
+        </div>
+
+        <p id="message" class="message" role="alert" hidden></p>
+
+        <button type="submit" id="submit-btn" class="btn-primary">로그인</button>
+      </form>
+
+      <p class="switch">
+        <span id="switch-text">계정이 없나요?</span>
+        <a href="#" id="switch-link">회원가입</a>
+      </p>
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://mpauhcolcrehtrsvdier.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_tzzAvu6tHm_p5tktZyVRqA_aILHsXG8';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const form = document.getElementById('auth-form');
+    const title = document.getElementById('title');
+    const subtitle = document.getElementById('subtitle');
+    const submitBtn = document.getElementById('submit-btn');
+    const message = document.getElementById('message');
+    const switchText = document.getElementById('switch-text');
+    const switchLink = document.getElementById('switch-link');
+    const passwordInput = document.getElementById('password');
+
+    // 메시지 표시: type은 'error'(빨간 상자) 또는 'info'(남색 상자), text가 비면 숨김
+    function showMessage(text, type = 'error') {
+      message.textContent = text;
+      message.className = 'message message-' + type;
+      message.hidden = !text;
+    }
+
+    // Supabase 오류를 한국어 메시지로 바꿈
+    function toKoreanError(error) {
+      const code = error.code || '';
+      const msg = error.message || '';
+      if (code === 'user_already_exists' || code === 'email_exists' || /already registered/i.test(msg)) {
+        return '이미 가입된 이메일이에요';
+      }
+      if (code === 'invalid_credentials' || /invalid login credentials/i.test(msg)) {
+        return '이메일이나 비밀번호가 맞지 않아요';
+      }
+      return '실패했어요: ' + msg;
+    }
+
+    // 'login' 또는 'signup'
+    let mode = 'login';
+
+    function setMode(newMode) {
+      mode = newMode;
+      const isLogin = mode === 'login';
+      title.textContent = isLogin ? '로그인' : '회원가입';
+      subtitle.textContent = isLogin ? '이메일과 비밀번호를 입력해 주세요' : '몇 가지 정보만 입력하면 가입할 수 있어요';
+      submitBtn.textContent = isLogin ? '로그인' : '회원가입';
+      switchText.textContent = isLogin ? '계정이 없나요?' : '이미 계정이 있나요?';
+      switchLink.textContent = isLogin ? '회원가입' : '로그인';
+      document.title = (isLogin ? '로그인' : '회원가입') + ' - 내 포트폴리오';
+      document.getElementById('name-field').hidden = isLogin;
+      document.getElementById('birthdate-field').hidden = isLogin;
+      document.getElementById('bio-field').hidden = isLogin;
+      document.getElementById('color-field').hidden = isLogin;
+      passwordInput.autocomplete = isLogin ? 'current-password' : 'new-password';
+      showMessage('');
+    }
+
+    switchLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      setMode(mode === 'login' ? 'signup' : 'login');
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = passwordInput.value;
+      const name = document.getElementById('name').value.trim();
+      const bio = document.getElementById('bio').value.trim(); // 선택 입력 (비어 있어도 됨)
+      const favoriteColor =document.getElementById('favorite-color').value; // 예: "#1e2a5a"
+      const birthdate = document.getElementById('birthdate').value; // 예: "2000-01-31", 비우면 ""
+      const isLogin = mode === 'login';
+
+      if (!isLogin && !name) {
+        showMessage('이름을 입력해주세요');
+        document.getElementById('name').focus();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = isLogin ? '로그인 중...' : '가입 중...';
+      showMessage('');
+
+      const { data, error } = isLogin
+        ? await sb.auth.signInWithPassword({ email, password })
+        : await sb.auth.signUp({
+            email,
+            password,
+            // user metadata에 이름, 생년월일, 한줄 소개, 좋아하는 색 저장
+            options: { data: { name, birthdate, bio, favorite_color: favoriteColor } },
+          });
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = isLogin ? '로그인' : '회원가입';
+
+      if (error) {
+        showMessage(toKoreanError(error));
+        return;
+      }
+
+      // 이메일 확인이 켜져 있으면 Supabase는 이미 가입된 이메일이어도 오류 대신
+      // 빈 identities 목록을 가진 사용자를 돌려줌 → 이 경우도 중복 가입으로 처리
+      if (!isLogin && data.user && data.user.identities && data.user.identities.length === 0) {
+        showMessage('이미 가입된 이메일이에요');
+        return;
+      }
+      // 로그인된 상태(세션 있음)면 홈으로 이동
+      if (data.session) {
+        location.replace('index.html');
+        return;
+      }
+      // 가입은 됐지만 이메일 확인이 켜져 있어 아직 로그인되지 않은 경우
+      showMessage('가입 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인해 주세요.', 'info');
+    });
+
+    // 페이지에 들어왔을 때 이미 로그인되어 있으면 바로 홈으로 보냄
+    sb.auth.getSession().then(({ data }) => {
+      if (data.session) {
+        location.replace('index.html');
+      } else {
+        document.body.style.visibility = 'visible';
+      }
+    });
+  </script>
+</body>
+</html>

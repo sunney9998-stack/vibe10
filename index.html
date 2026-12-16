@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>내 포트폴리오</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="style.css">
+  <!-- 로그인한 사용자의 좋아하는 색으로 사이트 색 바꾸기 (화면 그리기 전에 실행) -->
+  <script src="theme.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">
+      <span class="logo-mark">P</span>
+      내 포트폴리오
+    </a>
+    <nav>
+      <a href="index.html">홈</a>
+      <a href="mypage.html" id="mypage-link" hidden>마이페이지</a>
+      <a href="login.html" id="auth-link">로그인</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>내 포트폴리오</h1>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://mpauhcolcrehtrsvdier.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_tzzAvu6tHm_p5tktZyVRqA_aILHsXG8';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const authLink = document.getElementById('auth-link');
+
+    // 로그인 상태면 "로그아웃" 링크로 바꿈 (로그인 안 했으면 그대로 "로그인" → login.html)
+    sb.auth.getSession().then(({ data }) => {
+      if (!data.session) return;
+
+      document.getElementById('mypage-link').hidden = false;
+      authLink.textContent = '로그아웃';
+      authLink.addEventListener('click', async (e) => {
+        e.preventDefault();
+        await sb.auth.signOut();
+        location.href = 'login.html';
+      });
+    });
+  </script>
+</body>
+</html>

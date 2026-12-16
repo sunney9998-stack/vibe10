@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>마이페이지 - 내 포트폴리오</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="style.css">
+  <!-- 로그인한 사용자의 좋아하는 색으로 사이트 색 바꾸기 (화면 그리기 전에 실행) -->
+  <script src="theme.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<!-- 로그인 확인 전까지 화면 전체를 숨겨둠 (로그인 안 했으면 내용이 아예 보이지 않음) -->
+<body style="visibility: hidden">
+  <header class="site-header">
+    <a href="index.html" class="logo">
+      <span class="logo-mark">P</span>
+      내 포트폴리오
+    </a>
+    <nav>
+      <a href="index.html">홈</a>
+      <a href="mypage.html">마이페이지</a>
+      <a href="#" id="nav-logout">로그아웃</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>마이페이지</h1>
+
+    <div class="profile-card">
+      <p class="profile-name" id="profile-name"></p>
+      <p class="profile-meta">
+        <span class="profile-label">이메일</span>
+        <span id="profile-email"></span>
+      </p>
+      <p class="profile-meta">
+        <span class="profile-label">가입일</span>
+        <span id="profile-joined"></span>
+      </p>
+      <p class="profile-meta">
+        <span class="profile-label">좋아하는 색</span>
+        <span class="color-swatch" id="profile-color-swatch" hidden></span>
+        <span id="profile-color"></span>
+      </p>
+    </div>
+
+    <button type="button" id="logout-btn" class="btn-outline">로그아웃</button>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://mpauhcolcrehtrsvdier.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_tzzAvu6tHm_p5tktZyVRqA_aILHsXG8';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // 날짜를 "연-월-일" 형식으로 (예: 2026-12-15)
+    function formatDate(isoString) {
+      const d = new Date(isoString);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+      location.replace('login.html');
+    }
+
+    // 화면을 열자마자 로그인 상태 확인
+    sb.auth.getSession().then(({ data }) => {
+      if (!data.session) {
+        location.replace('login.html');
+        return;
+      }
+
+      const user = data.session.user;
+      const name = (user.user_metadata && user.user_metadata.name) || '이름 없음';
+
+      document.getElementById('profile-name').textContent = name;
+      document.getElementById('profile-email').textContent = user.email;
+      document.getElementById('profile-joined').textContent = formatDate(user.created_at);
+
+      // 좋아하는 색: 색 견본 + 색 코드 (예전에 가입해서 저장된 색이 없으면 "선택 안 함")
+      const color = user.user_metadata && user.user_metadata.favorite_color;
+      const swatch = document.getElementById('profile-color-swatch');
+      if (color) {
+        swatch.style.background = color;
+        swatch.hidden = false;
+        document.getElementById('profile-color').textContent = color;
+      } else {
+        document.getElementById('profile-color').textContent = '선택 안 함';
+      }
+
+      document.body.style.visibility = 'visible';
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', logout);
+    document.getElementById('nav-logout').addEventListener('click', (e) => {
+      e.preventDefault();
+      logout();
+    });
+  </script>
+</body>
+</html>
