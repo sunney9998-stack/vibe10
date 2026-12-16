@@ -87,6 +87,18 @@ a {
   border-bottom-color: var(--accent);
 }
 
+/* 환영 문구: 메뉴 바로 옆(오른쪽 끝)에 붙임 */
+.welcome {
+  margin-left: auto;
+  margin-right: 20px;
+  font-size: 14px;
+  color: var(--secondary);
+}
+
+.welcome[hidden] {
+  display: none;
+}
+
 /* ===== 본문 ===== */
 main {
   max-width: 960px;
@@ -96,6 +108,25 @@ main {
 
 h1 {
   color: var(--primary-text);
+}
+
+/* 히어로: 제목 옆에 인사말 (좁으면 아랫줄로) */
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 16px;
+}
+
+.hero-greeting {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--secondary);
+}
+
+.hero-greeting[hidden] {
+  display: none;
 }
 
 /* ===== 로그인/회원가입 화면 ===== */
@@ -151,7 +182,8 @@ h1 {
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field textarea {
   width: 100%;
   height: 46px;
   padding: 0 14px;
@@ -188,7 +220,15 @@ h1 {
   color: var(--secondary-light);
 }
 
-.field input:focus {
+/* 여러 줄 입력 칸: 높이는 rows 값을 따르고 세로로만 늘릴 수 있게 */
+.field textarea {
+  height: auto;
+  padding: 12px 14px;
+  resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--primary-light);
@@ -347,8 +387,64 @@ h1 {
   background: var(--primary-light);
 }
 
+/* ===== 공지사항 목록 ===== */
+.notice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.notice-head .btn-outline {
+  margin-top: 0;
+  text-decoration: none;
+}
+
+.notice-head .btn-outline[hidden] {
+  display: none;
+}
+
+.notice-status {
+  color: var(--secondary);
+}
+
+.notice-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notice-list li {
+  border-bottom: 1px solid var(--border);
+}
+
+/* 제목은 한 줄만, 넘치면 ... 으로 */
+.notice-list a {
+  display: block;
+  padding: 14px 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.notice-list a:hover {
+  color: var(--primary-text);
+  background: var(--primary-light);
+}
+
 /* 좁은 화면(휴대폰) */
 @media (max-width: 480px) {
+  /* 좁은 화면에서는 환영 문구를 헤더 아랫줄로 */
+  .site-header {
+    flex-wrap: wrap;
+  }
+  .welcome {
+    order: 1;
+    width: 100%;
+    margin: 8px 0 0;
+    text-align: right;
+  }
   .auth-box {
     padding: 32px 22px 24px;
   }

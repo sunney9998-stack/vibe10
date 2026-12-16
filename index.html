@@ -16,15 +16,22 @@
       <span class="logo-mark">P</span>
       내 포트폴리오
     </a>
+    <!-- 로그인한 상태에서만 보임 -->
+    <span id="welcome" class="welcome" hidden></span>
     <nav>
       <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
       <a href="mypage.html" id="mypage-link" hidden>마이페이지</a>
       <a href="login.html" id="auth-link">로그인</a>
     </nav>
   </header>
 
   <main>
-    <h1>내 포트폴리오</h1>
+    <div class="hero">
+      <h1>내 포트폴리오</h1>
+      <!-- 로그인한 상태에서만 보임 -->
+      <p id="hero-greeting" class="hero-greeting" hidden></p>
+    </div>
   </main>
 
   <script>
@@ -37,6 +44,18 @@
     // 로그인 상태면 "로그아웃" 링크로 바꿈 (로그인 안 했으면 그대로 "로그인" → login.html)
     sb.auth.getSession().then(({ data }) => {
       if (!data.session) return;
+
+      // 가입할 때 받은 이름으로 환영 문구 표시 (이름이 없으면 숨긴 채로 둠)
+      const name = data.session.user.user_metadata?.name;
+      if (name) {
+        const welcome = document.getElementById('welcome');
+        welcome.textContent = `${name}님 환영합니다`;
+        welcome.hidden = false;
+
+        const greeting = document.getElementById('hero-greeting');
+        greeting.textContent = `${name}님 안녕하세요.`;
+        greeting.hidden = false;
+      }
 
       document.getElementById('mypage-link').hidden = false;
       authLink.textContent = '로그아웃';

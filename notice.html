@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>공지사항 - 내 포트폴리오</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="style.css">
+  <!-- 로그인한 사용자의 좋아하는 색으로 사이트 색 바꾸기 (화면 그리기 전에 실행) -->
+  <script src="theme.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">
+      <span class="logo-mark">P</span>
+      내 포트폴리오
+    </a>
+    <nav>
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="mypage.html" id="mypage-link" hidden>마이페이지</a>
+      <a href="login.html" id="auth-link">로그인</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="notice-head">
+      <h1>공지사항</h1>
+      <!-- 로그인한 상태에서만 보임 -->
+      <a href="notice-write.html" id="write-btn" class="btn-outline" hidden>글쓰기</a>
+    </div>
+
+    <p id="status" class="notice-status">불러오는 중...</p>
+    <ul id="notice-list" class="notice-list"></ul>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://mpauhcolcrehtrsvdier.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_tzzAvu6tHm_p5tktZyVRqA_aILHsXG8';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const list = document.getElementById('notice-list');
+    const status = document.getElementById('status');
+    const authLink = document.getElementById('auth-link');
+
+    sb.auth.getSession().then(({ data }) => {
+      if (!data.session) return;
+
+      document.getElementById('write-btn').hidden = false;
+      document.getElementById('mypage-link').hidden = false;
+      authLink.textContent = '로그아웃';
+      authLink.addEventListener('click', async (e) => {
+        e.preventDefault();
+        await sb.auth.signOut();
+        location.href = 'login.html';
+      });
+    });
+
+    async function loadNotices() {
+      // Supabase는 한 번에 가져오는 개수에 제한(기본 1000개)이 있어서 나눠서 전부 가져옴
+      const notices = [];
+      while (true) {
+        const { data, error } = await sb
+          .from('notices')
+          .select('id, title')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(notices.length, notices.length + 999);
+
+        if (error) {
+          status.textContent = '공지사항을 불러오지 못했어요: ' + error.message;
+          return;
+        }
+        if (data.length === 0) break;
+        notices.push(...data);
+      }
+
+      if (notices.length === 0) {
+        status.textContent = '아직 등록된 공지가 없어요';
+        return;
+      }
+      status.hidden = true;
+
+      notices.forEach((notice) => {
+        const link = document.createElement('a');
+        link.href = 'notice-detail.html?id=' + encodeURIComponent(notice.id);
+        link.textContent = notice.title; // 글자로만 넣어서 제목 속 HTML은 실행되지 않음
+        link.title = notice.title;       // 잘린 긴 제목은 마우스를 올리면 전체가 보임
+
+        const item = document.createElement('li');
+        item.appendChild(link);
+        list.appendChild(item);
+      });
+    }
+
+    loadNotices();
+  </script>
+</body>
+</html>

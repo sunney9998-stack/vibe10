@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>공지 쓰기 - 내 포트폴리오</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="style.css">
+  <!-- 로그인한 사용자의 좋아하는 색으로 사이트 색 바꾸기 (화면 그리기 전에 실행) -->
+  <script src="theme.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<!-- 로그인 확인 전까지 화면 전체를 숨겨둠 (로그인 안 했으면 내용이 아예 보이지 않음) -->
+<body style="visibility: hidden">
+  <header class="site-header">
+    <a href="index.html" class="logo">
+      <span class="logo-mark">P</span>
+      내 포트폴리오
+    </a>
+    <nav>
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="mypage.html">마이페이지</a>
+      <a href="#" id="nav-logout">로그아웃</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>공지 쓰기</h1>
+
+    <form id="notice-form" class="auth-form">
+      <div class="field">
+        <label for="notice-title">제목</label>
+        <input type="text" id="notice-title" required>
+      </div>
+      <div class="field">
+        <label for="notice-content">내용</label>
+        <textarea id="notice-content" rows="10" required></textarea>
+      </div>
+
+      <p id="message" class="message" role="alert" hidden></p>
+
+      <button type="submit" id="submit-btn" class="btn-primary">등록</button>
+    </form>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://mpauhcolcrehtrsvdier.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_tzzAvu6tHm_p5tktZyVRqA_aILHsXG8';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const form = document.getElementById('notice-form');
+    const titleInput = document.getElementById('notice-title');
+    const contentInput = document.getElementById('notice-content');
+    const submitBtn = document.getElementById('submit-btn');
+    const message = document.getElementById('message');
+
+    let authorName = '';
+
+    function showMessage(text, type = 'error') {
+      message.textContent = text;
+      message.className = 'message message-' + type;
+      message.hidden = !text;
+    }
+
+    // 화면을 열자마자 로그인 상태 확인
+    sb.auth.getSession().then(({ data }) => {
+      if (!data.session) {
+        location.replace('login.html');
+        return;
+      }
+      authorName = data.session.user.user_metadata?.name || '이름 없음';
+      document.body.style.visibility = 'visible';
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = titleInput.value.trim();
+      const content = contentInput.value.trim();
+
+      // 공백만 입력한 경우 막기
+      if (!title || !content) {
+        showMessage('제목과 내용을 입력해주세요');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = '등록 중...';
+      showMessage('');
+
+      const { error } = await sb.from('notices').insert({ title, content, author_name: authorName });
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = '등록';
+
+      if (error) {
+        showMessage('등록에 실패했어요: ' + error.message);
+        return;
+      }
+      form.reset(); // 같은 글이 두 번 등록되지 않도록 입력 칸 비우기
+      showMessage('등록되었습니다', 'info');
+    });
+
+    document.getElementById('nav-logout').addEventListener('click', async (e) => {
+      e.preventDefault();
+      await sb.auth.signOut();
+      location.replace('login.html');
+    });
+  </script>
+</body>
+</html>
